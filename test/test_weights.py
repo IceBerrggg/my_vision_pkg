@@ -21,7 +21,7 @@ def test_model_hashes():
 
 
 @pytest.mark.parametrize('cls,file,size,classes,shape', [
-    (DoorModel, 'door.onnx', 224, DOORS, [1, 3]),
+    (DoorModel, 'door.onnx', 224, DOORS, [1, 4]),
     (FireModel, 'fire.onnx', 640, SIGNS, [1, 9, 8400]),
 ])
 def test_exported_weights(cls, file, size, classes, shape):

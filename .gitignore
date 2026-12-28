@@ -12,6 +12,7 @@ __pycache__/
 !models/fire.onnx
 /training/runs/
 /training/square/
+/training/square4/
 /training/doors/
 /training/signs/
 /training/deepdoors.tar

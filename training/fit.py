@@ -12,12 +12,13 @@ from ultralytics import YOLO
 def fit(task):
     print(torch.__version__,torch.cuda.is_available(),flush=True)
     assert torch.cuda.is_available()
-    common=dict(device=0,workers=0,project=str(Path('runs').resolve()),name=task,
+    common=dict(device=0,workers=0,project=str(Path('runs').resolve()),
+                name='door4' if task=='door' else task,
                 optimizer='AdamW',warmup_epochs=1.0,lr0=0.001,cos_lr=True,
                 seed=42,plots=False,verbose=False,exist_ok=True,amp=task=='fire',save=True)
     if task=='door':
         model=YOLO('yolo11n-cls.pt')
-        model.train(data=str(Path('square').resolve()),imgsz=224,batch=48,epochs=14,
+        model.train(data=str(Path('square4').resolve()),imgsz=224,batch=48,epochs=14,
                     cache='ram',scale=0.15,erasing=0.06,auto_augment=None,**common)
     else:
         model=YOLO('yolo11n.pt')

@@ -1,13 +1,20 @@
 # my_vision_pkg
 
-ROS 2 Humble 的 ament_python 视觉推理包。v0.2.0 实验版随包提供两份 CPU ONNX 权重，不发布运动指令。默认保留无相机的 mock 联调模式。
+ROS 2 Humble 的 ament_python 视觉推理包。v0.3.0 实验版随包提供两份 CPU ONNX 权重，不发布运动指令。默认保留无相机的 mock 联调模式。
+
+从旧版升级建议先备份本包的构建和安装目录，避免入口冲突。参见[手册第 3 节](docs/guide.md)。
+
+**从这里开始** · [工程详解与实机接线指南](docs/guide.md) · [Python 订阅结果](examples/read_topics.py) · [直接调用模型](examples/direct_camera.py)
+
+门状态新增第四类 `no_door`（画面未见门），保留原有三个类别编号。消息结构不变。更新时请同时更新程序和权重，旧三分类模型不能生成第四类。下游要单独处理 `no_door`、结果超时和消防空数组。
 
 | 模式 | 启动参数 | 配置 |
 | --- | --- | --- |
 | 模拟图像与模拟输出 | 默认 | [vision.yaml](config/vision.yaml) |
 | 已有相机话题与训练权重 | `use_mock_camera:=false` | [trained.yaml](config/trained.yaml) |
+| OpenCV 直连 USB 与训练权重 | `use_mock_camera:=false camera_index:=0` | [trained.yaml](config/trained.yaml) |
 
-门分类用 DeepDoors2 真实 RGB 图微调，消防标牌用中文合成样本微调。**消防模型尚未通过真实现场验证。门模型没有无门类。仅供实验，不能据此控制运动或判断消防安全。** 详见 [模型说明、测试结果和限制](models/README.md) 及 [训练记录](training/README.md)。
+门分类用 DeepDoors2 真实 RGB 图微调，无门样本来自标注框外背景裁剪。消防标牌用中文合成样本微调。**尚未通过机器狗真实现场验证。请勿据此控制运动或判断消防安全。** 详见 [模型说明、测试结果和限制](models/README.md) 及 [训练记录](training/README.md)。
 
 ## 在 PC 上运行
 
@@ -49,7 +56,7 @@ locale charmap
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git python3-colcon-common-extensions python3-numpy python3-pytest python3-opencv ros-humble-vision-msgs ros-humble-ros2launch ros-humble-ros2topic
+sudo apt-get install -y git python3-colcon-common-extensions python3-numpy python3-pytest python3-opencv ros-humble-vision-msgs ros-humble-ros2launch ros-humble-ros2run ros-humble-ros2topic
 mkdir -p ~/ros2_ws/src
 git clone https://github.com/IceBerrggg/my_vision_pkg.git ~/ros2_ws/src/my_vision_pkg
 ```
@@ -113,7 +120,7 @@ ros2 topic echo /fire_signs --once --no-daemon
 如果临时目录被清理，可在装有 Conda 的 PowerShell 中重新创建环境。此步骤需要联网，mock 不需要 OpenCV。
 
 ```powershell
-python -m conda create --yes --prefix "$env:LOCALAPPDATA\Temp\zzx-humble" --override-channels -c conda-forge -c robostack-humble --solver libmamba python=3.12 ros-humble-ros2launch ros-humble-ros2topic ros-humble-rmw-cyclonedds-cpp ros-humble-rclpy ros-humble-vision-msgs ros-humble-sensor-msgs colcon-common-extensions numpy pytest "setuptools<80"
+python -m conda create --yes --prefix "$env:LOCALAPPDATA\Temp\zzx-humble" --override-channels -c conda-forge -c robostack-humble --solver libmamba python=3.12 ros-humble-ros2launch ros-humble-ros2run ros-humble-ros2topic ros-humble-rmw-cyclonedds-cpp ros-humble-rclpy ros-humble-vision-msgs ros-humble-sensor-msgs colcon-common-extensions numpy pytest "setuptools<80"
 ```
 
 ### Windows PC（已有其他 Humble 环境）
@@ -156,7 +163,17 @@ ros2 launch my_vision_pkg vision.launch.py config_file:="$PWD/src/my_vision_pkg/
 
 ### 使用训练权重
 
-先停止 mock 启动进程。确认相机驱动或 rosbag 正在发布原始图像。Windows 用户需在使用的 Humble 环境安装 `onnxruntime==1.20.1` 和 OpenCV。Ubuntu 运行以下命令。
+先停止 mock 启动进程。Windows 用户需在使用的 Humble 环境安装 `onnxruntime==1.20.1` 和 OpenCV。以下两种来源选一种，每个终端都加载环境。
+
+普通 USB 摄像头直接运行，不再单独打开相机驱动。
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch my_vision_pkg vision.launch.py use_mock_camera:=false camera_index:=0
+```
+
+已有相机驱动或 rosbag 发布原始图像时，改用下面命令。其他输入话题可在启动命令末尾加 `image_topic:=/front/image_raw`。
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -166,7 +183,15 @@ ros2 topic info /camera/image_raw
 ros2 launch my_vision_pkg vision.launch.py use_mock_camera:=false
 ```
 
-启动日志应有两条 `Loaded ONNX on CPU`。另开终端按第 4 步查看输出。此模式不会启动相机驱动。要定制输入和阈值，请修改 `config/trained.yaml`，重新构建或在上述启动命令末尾追加 `config_file:="$HOME/ros2_ws/src/my_vision_pkg/config/trained.yaml"`。显式指定 config_file 会覆盖自动选择。请保留 allow_mock 为 false，以免权重加载失败后发布模拟结果。
+启动日志应有两条 `Loaded ONNX on CPU`。要定制输入和阈值，请修改 `config/trained.yaml`，重新构建或在上述启动命令末尾追加 `config_file:="$HOME/ros2_ws/src/my_vision_pkg/config/trained.yaml"`。真实模式强制关闭模拟降级。超过 vote_gap_sec（默认 2 秒）没有有效门预测，再来图像时清空投票窗口。
+
+第二个终端读取两个结果，按 Ctrl+C 结束。
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/ros2_ws/install/setup.bash
+ros2 run my_vision_pkg vision_reader
+```
 
 ## 替换模型
 
@@ -174,7 +199,7 @@ ros2 launch my_vision_pkg vision.launch.py use_mock_camera:=false
 
 | 模型 | 预处理 | 单输出约定 |
 | --- | --- | --- |
-| 门 | 直接缩放至 224×224 | 顺序 closed、semi-open、open。3 个概率或 logits，非概率向量经 softmax |
+| 门 | 直接缩放至 224×224 | 顺序 closed、semi-open、open、no_door。4 个概率或 logits，非概率向量经 softmax |
 | 消防 | 等比例缩放后用 114 居中填充至 640×640 | YOLO11 / YOLOv8 的 [1,9,N] 或 YOLOv5 的 [1,N,10]，也支持转置，导出时关闭内置 NMS |
 
 消防每个候选依次为输入像素坐标 cx、cy、w、h，可选的 objectness 和五个类别概率。顺序固定为 fire_hydrant、extinguisher、exit_sign、alarm_button、emergency_light。取最高类别概率，有 objectness 时再乘以它。输出框还原到原图坐标。其他模型格式需要调整 model_wrapper.py。

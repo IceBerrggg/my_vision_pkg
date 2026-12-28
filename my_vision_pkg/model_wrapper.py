@@ -138,8 +138,8 @@ class DoorModel(ModelWrapper):
                 raise RuntimeError('Door model unavailable and mock is disabled')
             return mock_door(frame)
         scores = np.asarray(self.forward(frame, 224), dtype=float).reshape(-1)
-        if scores.size != 3 or not np.isfinite(scores).all():
-            raise ValueError('Expected three finite door scores')
+        if scores.size != len(DOORS) or not np.isfinite(scores).all():
+            raise ValueError(f'Expected {len(DOORS)} finite door scores in order {DOORS}')
         if scores.min() < 0 or not np.isclose(scores.sum(), 1.0, atol=1e-5):
             scores = np.exp(scores - scores.max())
             scores /= scores.sum()

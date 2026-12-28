@@ -8,6 +8,7 @@ door_state_node:
     model_path: ""
     max_hz: 10.0
     vote_window: 5
+    vote_gap_sec: 2.0
 
 fire_sign_node:
   ros__parameters:

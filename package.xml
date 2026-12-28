@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>my_vision_pkg</name>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <description>CPU door classification and fire sign detection with a synthetic camera.</description>
   <maintainer email="maintainer@example.com">Vision Maintainer</maintainer>
   <license>Apache-2.0</license>
@@ -10,6 +10,7 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ros2launch</exec_depend>
+  <exec_depend>ros2run</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>

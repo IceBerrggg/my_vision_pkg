@@ -14,6 +14,7 @@
 python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
 python -m pip install ultralytics==8.3.253 numpy==1.26.4 opencv-python==4.11.0.86 onnx==1.18.0 onnxslim==0.1.101 onnxruntime==1.32.0 pillow==11.3.0
 python prepare.py
+python add_backgrounds.py
 python make_signs.py
 python fit.py door
 python fit.py fire
@@ -24,4 +25,4 @@ python evaluate.py fire ..
 (cd ../models && sha256sum door.onnx fire.onnx > SHA256SUMS)
 ```
 
-door.csv、fire.csv 为本次各轮训练和验证日志，door_eval.json、fire_eval.json 为 CPU 单帧测试记录。检测 CSV 的 mAP 在合成验证集上计算，最终测试采用 [模型说明](../models/) 的固定阈值统计。
+v0.3.0 仅更新门模型。add_backgrounds.py 在原有划分内部，从所有标注门外侧裁取真实背景，另建 square4 目录。分类训练输出在 runs/door4，检测训练输出在 runs/fire。门权重和每轮日志来自本版，消防权重和日志沿用 v0.2.0。door.csv、fire.csv 为训练和验证日志，door_eval.json、fire_eval.json 为 CPU 单帧测试记录。检测 CSV 的 mAP 在合成验证集上计算，最终测试采用 [模型说明](../models/) 的固定阈值统计。

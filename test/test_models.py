@@ -16,9 +16,9 @@ def test_missing_and_invalid_weights(tmp_path, caplog):
     bad.write_bytes(b'not an ONNX file')
     fire = FireModel(str(bad), logger)
     assert caplog.text.count('MOCK') == 2
-    for index in range(15):
+    for index in range(20):
         frame = render(index)
-        assert door.predict(frame)[0] == DOORS[index % 3]
+        assert door.predict(frame)[0] == DOORS[index % 4]
         assert fire.predict(frame) == [(SIGNS[index % 5], 0.9, (440, 90, 560, 180))]
     assert FireModel('', logger, 0.91).predict(frame) == []
 
@@ -78,6 +78,11 @@ def test_cpu_input_and_outputs(monkeypatch):
     logger = logging.getLogger('model')
     door = DoorModel(__file__, logger)
     net.forward.return_value = np.array([[0., 1., 2.]])
+    with pytest.raises(ValueError, match='4 finite'):
+        door.predict(render(0))
+    net.forward.return_value = np.array([[0., 1., 2., 3.]])
+    assert door.predict(render(0))[0] == 'no_door'
+    net.forward.return_value = np.array([[0., 1., 2., 0.]])
     assert door.predict(render(0))[0] == 'open'
     net.setPreferableTarget.assert_called_with(cv2.dnn.DNN_TARGET_CPU)
     assert net.setInput.call_args.args[0].shape == (1, 3, 224, 224)

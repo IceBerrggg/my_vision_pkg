@@ -9,6 +9,7 @@ door_state_node:
     model_path: package://my_vision_pkg/models/door.onnx
     max_hz: 10.0
     vote_window: 5
+    vote_gap_sec: 2.0
 
 fire_sign_node:
   ros__parameters:
@@ -16,3 +17,8 @@ fire_sign_node:
     model_path: package://my_vision_pkg/models/fire.onnx
     confidence_threshold: 0.25
     nms_threshold: 0.45
+
+usb_camera:
+  ros__parameters:
+    frame_id: usb_camera
+    publish_hz: 15.0

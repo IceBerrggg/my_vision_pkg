@@ -5,11 +5,12 @@ share = 'share/' + name
 
 setup(
     name=name,
-    version='0.2.0',
+    version='0.3.0',
     packages=[name],
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + name]),
         (share, ['package.xml', 'README.md', 'requirements.txt']),
+        (share + '/docs', ['docs/guide.md']),
         (share + '/config', ['config/vision.yaml', 'config/trained.yaml']),
         (share + '/models', ['models/door.onnx', 'models/fire.onnx',
                              'models/README.md', 'models/SHA256SUMS', 'models/LICENSE']),
@@ -27,6 +28,8 @@ setup(
             'door_state_node = my_vision_pkg.door_state_node:main',
             'fire_sign_node = my_vision_pkg.fire_sign_node:main',
             'mock_image_publisher = my_vision_pkg.mock_image_publisher:main',
+            'usb_camera = my_vision_pkg.usb_camera:main',
+            'vision_reader = my_vision_pkg.vision_reader:main',
         ],
     },
 )

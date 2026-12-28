@@ -54,10 +54,13 @@ def fire():
                 empty=empty,false_positive_images=false_positive)
 
 def door():
-    cm=np.zeros((3,3),int)
-    for p in sorted(Path('doors/test').glob('*/*.png')):
+    cm=np.zeros((len(DOORS),len(DOORS)),int)
+    samples=sorted(Path('doors/test').glob('[012]_*/*.png'))
+    samples+=sorted(Path('square4/test/3_no_door').glob('*.png'))
+    for p in samples:
         label,prob=predict(p)
         cm[int(p.parent.name[0]),DOORS.index(label)]+=1
+    assert (cm.sum(1)==100).all()
     return dict(classes=DOORS,confusion=cm.tolist(),accuracy=float(np.trace(cm)/cm.sum()),
                 recall=(cm.diagonal()/cm.sum(1)).tolist())
 

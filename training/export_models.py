@@ -7,11 +7,12 @@ import onnx
 from ultralytics import YOLO
 
 def export(task, out):
-    model=YOLO(str(Path('runs')/task/'weights'/'best.pt'))
+    run='door4' if task=='door' else task
+    model=YOLO(str(Path('runs')/run/'weights'/'best.pt'))
     labels=list(model.names.values())
     print(labels)
     if task=='door':
-        assert labels==['0_closed','1_semi-open','2_open']
+        assert labels==['0_closed','1_semi-open','2_open','3_no_door']
         labels=[s.split('_',1)[1] for s in labels]
     else:
         assert labels==['fire_hydrant','extinguisher','exit_sign','alarm_button','emergency_light']
