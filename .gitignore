@@ -10,6 +10,12 @@ __pycache__/
 *.onnx
 !models/door.onnx
 !models/fire.onnx
+!models/icons.onnx
+/captures/
+/door_dataset/
+/tools/dist/
+/tools/build/
+*.spec
 /training/runs/
 /training/square/
 /training/square4/

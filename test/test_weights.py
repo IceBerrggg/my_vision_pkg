@@ -14,7 +14,7 @@ MODELS = Path(__file__).resolve().parents[1] / 'models'
 
 def test_model_hashes():
     entries = (MODELS / 'SHA256SUMS').read_text().splitlines()
-    assert len(entries) == 2
+    assert len(entries) == 3
     for line in entries:
         checksum, filename = line.split()
         assert hashlib.sha256((MODELS / filename).read_bytes()).hexdigest() == checksum

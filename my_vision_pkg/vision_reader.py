@@ -7,6 +7,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 from vision_msgs.msg import Detection2DArray
 
+from .icons import GROUPS
 from .node_common import run
 from .scene import DOORS
 
@@ -46,6 +47,10 @@ class VisionReader(Node):
         self.timeout = self.declare_parameter('timeout_sec', 2.0).value
         if not math.isfinite(self.timeout) or self.timeout <= 0:
             raise ValueError('timeout_sec must be positive')
+        icons = self.declare_parameter('icon_topic', '/fire_icons').value
+        self.icons = None
+        self.icon_time = float('-inf')
+        self.create_subscription(Detection2DArray, icons, self.on_icons, 1)
         self.door = self.signs = None
         self.door_time = self.sign_time = float('-inf')
         self.create_subscription(String, door, self.on_door, 1)
@@ -64,6 +69,15 @@ class VisionReader(Node):
         self.signs = parse_signs(msg)
         self.sign_time = time.monotonic()
 
+    def on_icons(self, msg):
+        self.icons = parse_signs(msg)
+        for item in self.icons:
+            item['group'] = GROUPS.get(item['label'], 'unknown')
+        self.icon_time = time.monotonic()
+
+    def latest_icons(self):
+        return self.icons if time.monotonic() - self.icon_time < self.timeout else None
+
     def latest(self):
         now = time.monotonic()
         door = self.door if now - self.door_time < self.timeout else None
@@ -76,7 +90,12 @@ class VisionReader(Node):
         targets = 'waiting/stale' if signs is None else ', '.join(
             f"{s['label']} ({s['score']:.3f}) @ ({s['cx']:.0f},{s['cy']:.0f})"
             for s in signs) or '[]'
-        self.get_logger().info(f'door={state}  signs={targets}')
+        icons = self.latest_icons()
+        extra = ''
+        if self.icons is not None:
+            extra = '  icons=' + ('stale' if icons is None else ', '.join(
+                f"{s['group']}/{s['label']} ({s['score']:.3f})" for s in icons) or '[]')
+        self.get_logger().info(f'door={state}  signs={targets}{extra}')
 
 
 def main(args=None):

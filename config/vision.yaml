@@ -22,3 +22,13 @@ mock_image_publisher:
     publish_hz: 10.0
     frames_per_scene: 30
     frame_id: mock_camera
+
+icon_node:
+  ros__parameters:
+    output_topic: /fire_icons
+    model_path: package://my_vision_pkg/models/icons.onnx
+    max_hz: 8.0
+    confidence_threshold: 0.85
+    nms_threshold: 0.35
+    min_side: 24
+    max_regions: 12

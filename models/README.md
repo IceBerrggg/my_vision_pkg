@@ -1,10 +1,12 @@
-# v0.3.0 实验权重
+# v0.4.0 实验权重
 
 用于相机联调与采样评估，尚未在目标机器狗、目标建筑或真实中国消防标志上验收。输出不应直接用于通行、消防合规或应急决策。
 
 ## 模型和数据
 
-两个模型从 [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/) 的 nano 预训练模型独立微调，固定 batch 1、FP32、ONNX opset 12。权重随包安装，校验见 [SHA256SUMS](SHA256SUMS)。原始数据、预训练文件和优化器状态不随包分发。
+**新增图标**。icons.onnx 是独立训练的轻量卷积分类网络，RGB 64×64，按 0 到 1 归一化。按顺序输出 fire_call_point、fire_alarm、fire_alarm_telephone、fire_telephone、exit_sign、slide_door、other 七个概率。共用 8 个参考图标，训练 3220 个样本，同源增强验证 700 个，ONNX 分类正确 694 个。6 个合成干扰样本被误分类。没有独立现场测试，不能代表整图检测效果。参见 [数据与限制](../docs/field.md) 和 [混淆矩阵](../training/icons_eval.json)。
+
+**沿用 v0.3 的门模型和 v0.2 的消防模型**。两个模型从 [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/) 的 nano 预训练模型独立微调，固定 batch 1、FP32、ONNX opset 12。权重随包安装，校验见 [SHA256SUMS](SHA256SUMS)。原始数据、预训练文件和优化器状态不随包分发。
 
 **门**。YOLO11n-cls，224×224，训练 14 轮，按验证集选权重。使用 [DeepDoors2](https://github.com/gasparramoa/DeepDoors2) 的 [Dataset Ninja 版本](https://datasetninja.com/deep-doors2)，沿用 RGB 的 train、val、test 划分。三个有门类别使用整图标签，按缩放后像素去掉 104 张重复图，剩余 2,311 / 285 / 300 张。第四类 no_door 使用分割标注避开所有已标注的门并留 14 像素余量，在各自划分内裁取 900 / 100 / 100 张背景，合计 3,211 / 385 / 400 张。不使用深度图。背景可能与有门样本来自同一张底图，缺少独立采集的无门全景。不同划分仍可能包含相同门或相似视角，未验证跨楼宇泛化。
 
@@ -46,4 +48,4 @@
 
 ## 来源和许可
 
-本目录的微调权重基于 Ultralytics 8.3.253，按 [AGPL-3.0](LICENSE) 分发。训练代码、原始模型地址、日志和评估方法见 [training](../training/)。原有 ROS 代码沿用 Apache-2.0。请在闭源集成前核查 [Ultralytics 授权说明](https://www.ultralytics.com/license)。
+本目录的门和五类消防微调权重基于 Ultralytics 8.3.253，按 [AGPL-3.0](LICENSE) 分发。训练代码、原始模型地址、日志和评估方法见 [training](../training/)。原有 ROS 代码沿用 Apache-2.0。请在闭源集成前核查 [Ultralytics 授权说明](https://www.ultralytics.com/license)。

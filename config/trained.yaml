@@ -22,3 +22,13 @@ usb_camera:
   ros__parameters:
     frame_id: usb_camera
     publish_hz: 15.0
+
+icon_node:
+  ros__parameters:
+    output_topic: /fire_icons
+    model_path: package://my_vision_pkg/models/icons.onnx
+    max_hz: 8.0
+    confidence_threshold: 0.85
+    nms_threshold: 0.35
+    min_side: 24
+    max_regions: 12

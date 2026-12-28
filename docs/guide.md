@@ -1,6 +1,8 @@
 # 从相机到识别结果
 
-my_vision_pkg  ·  v0.3.0 实验版  ·  ROS 2 Humble  ·  Python / CPU
+my_vision_pkg  ·  v0.4.0 实验版  ·  ROS 2 Humble  ·  Python / CPU
+
+**[D435 启动、笔记本电脑采集与两组图标识别请看新版现场手册](field.md)**。本篇讲解原有两条识别流程，实机默认还会启动 icon_node。
 
 这份手册用一台接了摄像头的 Ubuntu 22.04 电脑做例子。先让你看到结果，再讲每段程序怎样工作，最后讲怎么把它接入自己的巡检程序。机器狗的具体计算平台尚未确定，因此这里采用通用 ONNX 运行方式。
 
@@ -122,7 +124,7 @@ ros2 pkg prefix my_vision_pkg
 ros2 pkg executables my_vision_pkg
 ```
 
-两个模型的校验结果都应为 OK。可执行程序应包括 door_state_node、fire_sign_node、mock_image_publisher、usb_camera 和 vision_reader。安装目录里的模型是构建时复制进去的，改过源码、默认配置、权重或启动文件后请重新构建、重新加载环境、重启节点。
+三个模型的校验结果都应为 OK。可执行程序应包括 door_state_node、fire_sign_node、mock_image_publisher、usb_camera、icon_node 和 vision_reader。安装目录里的模型是构建时复制进去的，改过源码、默认配置、权重或启动文件后请重新构建、重新加载环境、重启节点。
 
 **每次新开终端**都先执行这两行。下文只写各终端额外需要执行的命令。
 
@@ -176,7 +178,7 @@ ros2 topic info /camera/image_raw -v
 ros2 topic hz /camera/image_raw
 ```
 
-应有一个图像发布者和两个推理订阅者。图像查看工具也会增加订阅者数量。若安装了 rqt_image_view，可以用 `ros2 run rqt_image_view rqt_image_view` 选择相机话题，先确认没有黑屏、镜头倒置或明显延迟。
+默认应有一个图像发布者和三个推理订阅者。图像查看工具也会增加订阅者数量。若安装了 rqt_image_view，可以用 `ros2 run rqt_image_view rqt_image_view` 选择相机话题，先确认没有黑屏、镜头倒置或明显延迟。
 
 ## 06 · 已有机器狗或深度相机驱动
 
@@ -498,7 +500,7 @@ colcon test-result --verbose
 
 **实机检查清单**
 
-1. 让平台保持静止。确认真实相机启动时没有模拟节点，图像来源唯一，两个模型均成功加载。保存相机编号、分辨率、安装高度和俯仰角。
+1. 让平台保持静止。确认真实相机启动时没有模拟节点，图像来源唯一，三个模型均成功加载。保存相机编号、分辨率、安装高度和俯仰角。
 2. 依次拍摄关闭、半开、全开、无门。每个场景保持数秒，记录状态、置信度和切换等待时间。特别检查玻璃门、门框、柜门、电梯、走廊尽头、空墙和多扇门。
 3. 逐类拍摄真实中文消防标牌，保留有普通红绿广告牌、无消防标牌的对照组。核对类别和框位置。分开记录漏检与误报。
 4. 停止相机发送，确认结果变为暂不可用。恢复输入，确认门节点重新积累五帧。检查旧画面是否冻结或反复发送。

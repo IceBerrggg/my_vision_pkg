@@ -11,6 +11,8 @@ def main():
 
     def process():
         door, signs = reader.latest()
+        for icon in reader.latest_icons() or []:
+            print('图标', icon['group'], icon['label'], round(icon['score'], 3))
         if door is None:
             print('门状态暂不可用')
         else:

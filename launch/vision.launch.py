@@ -19,6 +19,7 @@ def generate_launch_description():
                               description='Override the YAML input topic for all nodes'),
         DeclareLaunchArgument('config_file', default_value='',
                               description='Override vision.yaml (mock) or trained.yaml (camera)'),
+        DeclareLaunchArgument('use_icons', default_value='auto'),
         OpaqueFunction(function=_nodes),
     ])
 
@@ -45,6 +46,9 @@ def _nodes(context):
         )
 
     nodes = [node('door_state_node'), node('fire_sign_node')]
+    icons = LaunchConfiguration('use_icons').perform(context)
+    if (not mock if icons == 'auto' else IfCondition(LaunchConfiguration('use_icons')).evaluate(context)):
+        nodes.append(node('icon_node'))
     if mock:
         nodes.append(node('mock_image_publisher'))
     elif camera:

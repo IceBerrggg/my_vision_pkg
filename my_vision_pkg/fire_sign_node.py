@@ -17,20 +17,24 @@ class FireSignNode(ImageNode):
         )
 
     def infer(self, frame, header):
-        result = Detection2DArray(header=header)
-        for label, score, (x1, y1, x2, y2) in self.model.predict(frame):
-            detection = Detection2D(header=header)
-            bbox = detection.bbox
-            bbox.center.position.x = (x1 + x2) / 2
-            bbox.center.position.y = (y1 + y2) / 2
-            bbox.size_x = float(x2 - x1)
-            bbox.size_y = float(y2 - y1)
-            hypothesis = ObjectHypothesisWithPose()
-            hypothesis.hypothesis.class_id = label
-            hypothesis.hypothesis.score = score
-            detection.results.append(hypothesis)
-            result.detections.append(detection)
-        return result
+        return detection_array(self.model.predict(frame), header)
+
+
+def detection_array(predictions, header):
+    result = Detection2DArray(header=header)
+    for label, score, (x1, y1, x2, y2) in predictions:
+        detection = Detection2D(header=header)
+        bbox = detection.bbox
+        bbox.center.position.x = (x1 + x2) / 2
+        bbox.center.position.y = (y1 + y2) / 2
+        bbox.size_x = float(x2 - x1)
+        bbox.size_y = float(y2 - y1)
+        hypothesis = ObjectHypothesisWithPose()
+        hypothesis.hypothesis.class_id = label
+        hypothesis.hypothesis.score = score
+        detection.results.append(hypothesis)
+        result.detections.append(detection)
+    return result
 
 
 def main(args=None):

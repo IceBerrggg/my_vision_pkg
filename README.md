@@ -1,12 +1,20 @@
 # my_vision_pkg
 
-ROS 2 Humble 的 ament_python 视觉推理包。v0.3.0 实验版随包提供两份 CPU ONNX 权重，不发布运动指令。默认保留无相机的 mock 联调模式。
+ROS 2 Humble 的 ament_python 视觉推理包。v0.4.0 实验版随包提供三份 CPU ONNX 权重，不发布运动指令。默认保留无相机的 mock 联调模式。
 
 从旧版升级建议先备份本包的构建和安装目录，避免入口冲突。参见[手册第 3 节](docs/guide.md)。
 
+## v0.4.0 · D435 和现场采集
+
+**[升级命令、D435 实机与离线回放、门采集方案、图标对照表](docs/field.md)**
+
+* D435 驱动和三个推理节点一起启动用 `ros2 launch my_vision_pkg d435.launch.py`，只用彩色图像。已有相机驱动时传 `start_driver:=false image_topic:=/camera/camera/color/image_raw` 并按实际话题调整。
+* [笔记本电脑采集工具](tools/collect_doors.py) 支持 D435、USB 和演示，按普通房间门、玻璃门、卷帘门与背景标记。门状态仍为四分类，尚未用新现场照片重训。
+* 原 /fire_signs 五类保留。新增 /fire_icons 输出两组 6 类图标，初步分类器基于 8 张参考图。默认实机开启，若只需要旧输出可传 `use_icons:=false`。仅有同源增强集验证。注意真实相机和机器狗尚未验收。
+
 **从这里开始** · [工程详解与实机接线指南](docs/guide.md) · [Python 订阅结果](examples/read_topics.py) · [直接调用模型](examples/direct_camera.py)
 
-门状态新增第四类 `no_door`（画面未见门），保留原有三个类别编号。消息结构不变。更新时请同时更新程序和权重，旧三分类模型不能生成第四类。下游要单独处理 `no_door`、结果超时和消防空数组。
+门状态自 v0.3.0 新增第四类 `no_door`（画面未见门），保留原有三个类别编号。消息结构不变。更新时请同时更新程序和权重，旧三分类模型不能生成第四类。下游要单独处理 `no_door`、结果超时和消防空数组。
 
 | 模式 | 启动参数 | 配置 |
 | --- | --- | --- |
@@ -153,7 +161,7 @@ ros2 topic echo /fire_signs --once
 
 ## 改参数和接相机
 
-编辑 `config/vision.yaml`。全局 image_topic 同时作用于三个节点。各推理节点分别配置 output_topic、model_path。门节点的 vote_window 须为正整数，max_hz 为正浮点数，超过 10 仍按 10 执行。消防 confidence_threshold 默认 0.25，nms_threshold 默认 0.45，均为 [0,1] 范围的浮点数。相机可设置 publish_hz、frames_per_scene 和 frame_id。
+编辑 `config/vision.yaml`。全局 image_topic 同时作用于参与的节点。各推理节点分别配置 output_topic、model_path。门节点的 vote_window 须为正整数，max_hz 为正浮点数，超过 10 仍按 10 执行。消防 confidence_threshold 默认 0.25，nms_threshold 默认 0.45，均为 [0,1] 范围的浮点数。相机可设置 publish_hz、frames_per_scene 和 frame_id。
 
 在工作空间根目录执行以下命令直接读取源配置，修改后重启即可。使用默认启动命令时，先重新构建以更新安装目录的配置。
 
@@ -183,9 +191,9 @@ ros2 topic info /camera/image_raw
 ros2 launch my_vision_pkg vision.launch.py use_mock_camera:=false
 ```
 
-启动日志应有两条 `Loaded ONNX on CPU`。要定制输入和阈值，请修改 `config/trained.yaml`，重新构建或在上述启动命令末尾追加 `config_file:="$HOME/ros2_ws/src/my_vision_pkg/config/trained.yaml"`。真实模式强制关闭模拟降级。超过 vote_gap_sec（默认 2 秒）没有有效门预测，再来图像时清空投票窗口。
+启动日志应有三条 `Loaded ONNX on CPU`。要定制输入和阈值，请修改 `config/trained.yaml`，重新构建或在上述启动命令末尾追加 `config_file:="$HOME/ros2_ws/src/my_vision_pkg/config/trained.yaml"`。真实模式强制关闭模拟降级。超过 vote_gap_sec（默认 2 秒）没有有效门预测，再来图像时清空投票窗口。
 
-第二个终端读取两个结果，按 Ctrl+C 结束。
+第二个终端读取识别结果，按 Ctrl+C 结束。
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -195,12 +203,14 @@ ros2 run my_vision_pkg vision_reader
 
 ## 替换模型
 
-推理优先使用 ONNX Runtime CPU，未安装时尝试 OpenCV DNN。OpenCV 也用于图像预处理。可用绝对路径、以 ~/ 开头的路径或 `package://my_vision_pkg/models/` 下的文件，Windows 建议用正斜杠。两个模型均使用 RGB、NCHW、float32、像素值除以 255。
+推理优先使用 ONNX Runtime CPU，未安装时尝试 OpenCV DNN。OpenCV 也用于图像预处理。可用绝对路径、以 ~/ 开头的路径或 `package://my_vision_pkg/models/` 下的文件，Windows 建议用正斜杠。三个模型均使用 RGB、NCHW、float32、像素值除以 255。
 
 | 模型 | 预处理 | 单输出约定 |
 | --- | --- | --- |
 | 门 | 直接缩放至 224×224 | 顺序 closed、semi-open、open、no_door。4 个概率或 logits，非概率向量经 softmax |
 | 消防 | 等比例缩放后用 114 居中填充至 640×640 | YOLO11 / YOLOv8 的 [1,9,N] 或 YOLOv5 的 [1,N,10]，也支持转置，导出时关闭内置 NMS |
+
+图标模型的输入和类别顺序见 [D435 说明](docs/field.md)。
 
 消防每个候选依次为输入像素坐标 cx、cy、w、h，可选的 objectness 和五个类别概率。顺序固定为 fire_hydrant、extinguisher、exit_sign、alarm_button、emergency_light。取最高类别概率，有 objectness 时再乘以它。输出框还原到原图坐标。其他模型格式需要调整 model_wrapper.py。
 
