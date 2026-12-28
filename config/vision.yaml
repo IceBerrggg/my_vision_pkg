@@ -1,0 +1,23 @@
+/**:
+  ros__parameters:
+    image_topic: /camera/image_raw
+
+door_state_node:
+  ros__parameters:
+    output_topic: /door_state
+    model_path: ""
+    max_hz: 10.0
+    vote_window: 5
+
+fire_sign_node:
+  ros__parameters:
+    output_topic: /fire_signs
+    model_path: ""
+    confidence_threshold: 0.25
+    nms_threshold: 0.45
+
+mock_image_publisher:
+  ros__parameters:
+    publish_hz: 10.0
+    frames_per_scene: 30
+    frame_id: mock_camera
