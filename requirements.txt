@@ -1,5 +1,5 @@
 # ROS dependencies are provided by the ROS 2 Humble environment.
-numpy>=1.21
-# Optional for real ONNX weights only (use an OpenCV build with DNN support).
-# opencv-python-headless>=4.8,<4.12
+numpy>=1.22,<2
+onnxruntime==1.20.1
+# Use Ubuntu python3-opencv or install opencv-python-headless==4.11.0.86.
 # Unit tests: pytest>=6

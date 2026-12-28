@@ -89,28 +89,44 @@ def decode_yolo(output, width, height, scale, left, top, threshold):
 
 
 class ModelWrapper:
-    def __init__(self, path, logger):
+    def __init__(self, path, logger, allow_mock=True):
         self.net = None
-        if not path:
-            logger.warning('Empty model_path. Using MOCK predictions.')
-            return
+        self.input_name = None
+        self.allow_mock = allow_mock
         try:
+            if not path:
+                raise ValueError('Empty model_path')
             file = Path(path).expanduser()
             if not file.is_file():
                 raise FileNotFoundError(str(file))
             import cv2
-            net = cv2.dnn.readNetFromONNX(str(file))
-            net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
-            net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
             self.cv2 = cv2
+            try:
+                import onnxruntime as ort
+            except ImportError:
+                net = cv2.dnn.readNetFromONNX(str(file))
+                net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
+                net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
+            else:
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = 2
+                net = ort.InferenceSession(str(file), sess_options=options,
+                                           providers=['CPUExecutionProvider'])
+                self.input_name = net.get_inputs()[0].name
             self.net = net
         except Exception as exc:
-            logger.warning(f'Cannot load {path} ({exc}). Using MOCK predictions.')
+            if allow_mock:
+                logger.warning(f'Cannot load {path} ({exc}). Using MOCK predictions.')
+            else:
+                logger.error(f'Cannot load {path} ({exc}). Output disabled. Fix and restart.')
         else:
-            logger.info(f'Loaded ONNX on CPU: {file}')
+            backend = 'ONNX Runtime' if self.input_name else 'OpenCV DNN'
+            logger.info(f'Loaded ONNX on CPU ({backend}): {file}')
 
     def forward(self, frame, size):
         blob = self.cv2.dnn.blobFromImage(frame, 1.0/255, (size, size), swapRB=True)
+        if self.input_name:
+            return self.net.run(None, {self.input_name: blob})[0]
         self.net.setInput(blob)
         return self.net.forward()
 
@@ -118,6 +134,8 @@ class ModelWrapper:
 class DoorModel(ModelWrapper):
     def predict(self, frame):
         if self.net is None:
+            if not self.allow_mock:
+                raise RuntimeError('Door model unavailable and mock is disabled')
             return mock_door(frame)
         scores = np.asarray(self.forward(frame, 224), dtype=float).reshape(-1)
         if scores.size != 3 or not np.isfinite(scores).all():
@@ -130,15 +148,18 @@ class DoorModel(ModelWrapper):
 
 
 class FireModel(ModelWrapper):
-    def __init__(self, path, logger, confidence_threshold=0.25, nms_threshold=0.45):
+    def __init__(self, path, logger, confidence_threshold=0.25, nms_threshold=0.45,
+                 allow_mock=True):
         if not (0 <= confidence_threshold <= 1 and 0 <= nms_threshold <= 1):
             raise ValueError('Detection thresholds must be in [0, 1]')
         self.confidence = confidence_threshold
         self.nms = nms_threshold
-        super().__init__(path, logger)
+        super().__init__(path, logger, allow_mock)
 
     def predict(self, frame):
         if self.net is None:
+            if not self.allow_mock:
+                raise RuntimeError('Fire model unavailable and mock is disabled')
             detections = [mock_sign(frame)]
         else:
             h, w = frame.shape[:2]

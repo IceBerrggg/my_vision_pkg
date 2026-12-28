@@ -32,6 +32,13 @@ def test_sliding_majority_and_tie():
     assert vote.add('open', 0.6) == ('open', pytest.approx(0.7))
 
 
+def test_strict_mode_never_fakes_results():
+    for cls in (DoorModel, FireModel):
+        model = cls('', logging.getLogger('strict'), allow_mock=False)
+        with pytest.raises(RuntimeError, match='mock is disabled'):
+            model.predict(render(0))
+
+
 def test_rate_limit():
     limit = RateLimit(50)
     assert limit.accept(0)
@@ -62,6 +69,8 @@ def test_yolo_and_letterbox(objectness):
 
 
 def test_cpu_input_and_outputs(monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, 'onnxruntime', None)
     cv2 = pytest.importorskip('cv2')
     from unittest.mock import Mock
     net = Mock()

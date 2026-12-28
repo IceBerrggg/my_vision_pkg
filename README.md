@@ -1,6 +1,13 @@
 # my_vision_pkg
 
-ROS 2 Humble 的 ament_python 视觉推理包。默认运行两个 CPU 推理节点和一台模拟相机。无需权重或相机，不发布运动指令。**看到 MOCK 日志时，输出仅供联调，不能据此判断真实场景。**
+ROS 2 Humble 的 ament_python 视觉推理包。v0.2.0 实验版随包提供两份 CPU ONNX 权重，不发布运动指令。默认保留无相机的 mock 联调模式。
+
+| 模式 | 启动参数 | 配置 |
+| --- | --- | --- |
+| 模拟图像与模拟输出 | 默认 | [vision.yaml](config/vision.yaml) |
+| 已有相机话题与训练权重 | `use_mock_camera:=false` | [trained.yaml](config/trained.yaml) |
+
+门分类用 DeepDoors2 真实 RGB 图微调，消防标牌用中文合成样本微调。**消防模型尚未通过真实现场验证。门模型没有无门类。仅供实验，不能据此控制运动或判断消防安全。** 详见 [模型说明、测试结果和限制](models/README.md) 及 [训练记录](training/README.md)。
 
 ## 在 PC 上运行
 
@@ -45,6 +52,16 @@ sudo apt-get update
 sudo apt-get install -y git python3-colcon-common-extensions python3-numpy python3-pytest python3-opencv ros-humble-vision-msgs ros-humble-ros2launch ros-humble-ros2topic
 mkdir -p ~/ros2_ws/src
 git clone https://github.com/IceBerrggg/my_vision_pkg.git ~/ros2_ws/src/my_vision_pkg
+```
+
+要运行训练权重，建议在 Ubuntu 22.04 的系统 Python 下为当前用户安装 CPU 运行库并核对校验和。仅运行 mock 时可以跳过。
+
+```bash
+sudo apt install -y python3-pip
+cd ~/ros2_ws/src/my_vision_pkg
+python3 -m pip install --user -r requirements.txt
+python3 -c "import cv2, onnxruntime; print(onnxruntime.get_available_providers())"
+(cd models && sha256sum -c SHA256SUMS)
 ```
 
 **3. 构建并启动**。在终端一执行，保持运行。默认启用模拟相机。
@@ -137,24 +154,32 @@ ros2 topic echo /fire_signs --once
 ros2 launch my_vision_pkg vision.launch.py config_file:="$PWD/src/my_vision_pkg/config/vision.yaml"
 ```
 
-接入已有相机时关闭模拟相机。关闭相机模拟与选择模型相互独立，缺权重时仍会发布模拟结果。
+### 使用训练权重
+
+先停止 mock 启动进程。确认相机驱动或 rosbag 正在发布原始图像。Windows 用户需在使用的 Humble 环境安装 `onnxruntime==1.20.1` 和 OpenCV。Ubuntu 运行以下命令。
 
 ```bash
+source /opt/ros/humble/setup.bash
+cd ~/ros2_ws
+source install/setup.bash
+ros2 topic info /camera/image_raw
 ros2 launch my_vision_pkg vision.launch.py use_mock_camera:=false
 ```
 
+启动日志应有两条 `Loaded ONNX on CPU`。另开终端按第 4 步查看输出。此模式不会启动相机驱动。要定制输入和阈值，请修改 `config/trained.yaml`，重新构建或在上述启动命令末尾追加 `config_file:="$HOME/ros2_ws/src/my_vision_pkg/config/trained.yaml"`。显式指定 config_file 会覆盖自动选择。请保留 allow_mock 为 false，以免权重加载失败后发布模拟结果。
+
 ## 替换模型
 
-本工程只做推理。默认 model_path 为空。要加载 ONNX，使用带 DNN 的 OpenCV，例如在隔离 Python 环境安装 `python -m pip install opencv-python-headless==4.11.0.86`。已有可用的 cv2 时无需重复安装。路径使用绝对路径或以 ~/ 开头，Windows 建议用正斜杠。两个模型均使用 CPU，输入为 RGB、NCHW、float32、像素值除以 255。
+推理优先使用 ONNX Runtime CPU，未安装时尝试 OpenCV DNN。OpenCV 也用于图像预处理。可用绝对路径、以 ~/ 开头的路径或 `package://my_vision_pkg/models/` 下的文件，Windows 建议用正斜杠。两个模型均使用 RGB、NCHW、float32、像素值除以 255。
 
 | 模型 | 预处理 | 单输出约定 |
 | --- | --- | --- |
 | 门 | 直接缩放至 224×224 | 顺序 closed、semi-open、open。3 个概率或 logits，非概率向量经 softmax |
-| 消防 | 等比例缩放后用 114 居中填充至 640×640 | YOLOv8 的 [1,9,N] 或 YOLOv5 的 [1,N,10]，也支持转置，导出时关闭内置 NMS |
+| 消防 | 等比例缩放后用 114 居中填充至 640×640 | YOLO11 / YOLOv8 的 [1,9,N] 或 YOLOv5 的 [1,N,10]，也支持转置，导出时关闭内置 NMS |
 
 消防每个候选依次为输入像素坐标 cx、cy、w、h，可选的 objectness 和五个类别概率。顺序固定为 fire_hydrant、extinguisher、exit_sign、alarm_button、emergency_light。取最高类别概率，有 objectness 时再乘以它。输出框还原到原图坐标。其他模型格式需要调整 model_wrapper.py。
 
-模型路径为空、文件不存在、OpenCV 不可用或模型加载失败时，相应节点记录警告并降级到 mock。已加载模型推理失败或图像格式错误时丢弃当前帧，错误日志最多每 5 秒一次，下帧继续尝试。更换权重后重启。
+权重加载失败时，默认演示配置记录警告并降级到 mock，trained.yaml 则记录错误并暂停相应节点输出。已加载模型推理失败或图像格式错误时丢弃当前帧，错误日志最多每 5 秒一次，下帧继续尝试。更换权重后重启。
 
 ## 测试
 

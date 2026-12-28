@@ -1,8 +1,10 @@
 """Image transport and lifecycle shared by both inference nodes."""
 
 import time
+from pathlib import Path
 
 import numpy as np
+from ament_index_python.packages import get_package_share_directory
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -32,6 +34,10 @@ class ImageNode(Node):
         topic = self.declare_parameter('image_topic', '/camera/image_raw').value
         output = self.declare_parameter('output_topic', output).value
         self.model_path = self.declare_parameter('model_path', '').value
+        if self.model_path.startswith('package://my_vision_pkg/'):
+            self.model_path = str(Path(get_package_share_directory('my_vision_pkg')) /
+                                  self.model_path.removeprefix('package://my_vision_pkg/'))
+        self.allow_mock = self.declare_parameter('allow_mock', True).value
         self.limit = None
         self.last_error = float('-inf')
         self.publisher = self.create_publisher(msg_type, output, 10)
@@ -40,6 +46,8 @@ class ImageNode(Node):
         self.get_logger().info(f'{topic} -> {output}')
 
     def on_image(self, msg):
+        if not self.allow_mock and self.model.net is None:
+            return
         if self.limit is not None and not self.limit.accept(time.monotonic_ns()):
             return
         try:

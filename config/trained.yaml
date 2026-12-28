@@ -1,0 +1,18 @@
+/**:
+  ros__parameters:
+    image_topic: /camera/image_raw
+    allow_mock: false
+
+door_state_node:
+  ros__parameters:
+    output_topic: /door_state
+    model_path: package://my_vision_pkg/models/door.onnx
+    max_hz: 10.0
+    vote_window: 5
+
+fire_sign_node:
+  ros__parameters:
+    output_topic: /fire_signs
+    model_path: package://my_vision_pkg/models/fire.onnx
+    confidence_threshold: 0.25
+    nms_threshold: 0.45

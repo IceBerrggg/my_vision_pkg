@@ -5,12 +5,14 @@ share = 'share/' + name
 
 setup(
     name=name,
-    version='0.1.0',
+    version='0.2.0',
     packages=[name],
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + name]),
         (share, ['package.xml', 'README.md', 'requirements.txt']),
-        (share + '/config', ['config/vision.yaml']),
+        (share + '/config', ['config/vision.yaml', 'config/trained.yaml']),
+        (share + '/models', ['models/door.onnx', 'models/fire.onnx',
+                             'models/README.md', 'models/SHA256SUMS', 'models/LICENSE']),
         (share + '/launch', ['launch/vision.launch.py']),
     ],
     install_requires=['setuptools', 'numpy'],
@@ -18,7 +20,7 @@ setup(
     maintainer='Vision Maintainer',
     maintainer_email='maintainer@example.com',
     description='CPU door classification and fire sign detection with a synthetic camera.',
-    license='Apache-2.0',
+    license='Apache-2.0 AND AGPL-3.0-only',
     extras_require={'test': ['pytest']},
     entry_points={
         'console_scripts': [

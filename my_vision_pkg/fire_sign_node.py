@@ -13,6 +13,7 @@ class FireSignNode(ImageNode):
             self.model_path, self.get_logger(),
             self.declare_parameter('confidence_threshold', 0.25).value,
             self.declare_parameter('nms_threshold', 0.45).value,
+            allow_mock=self.allow_mock,
         )
 
     def infer(self, frame, header):

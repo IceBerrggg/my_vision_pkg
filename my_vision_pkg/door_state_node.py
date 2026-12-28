@@ -13,7 +13,7 @@ class DoorStateNode(ImageNode):
         super().__init__('door_state_node', String, '/door_state')
         self.limit = RateLimit(self.declare_parameter('max_hz', 10.0).value)
         self.vote = DoorVote(self.declare_parameter('vote_window', 5).value)
-        self.model = DoorModel(self.model_path, self.get_logger())
+        self.model = DoorModel(self.model_path, self.get_logger(), allow_mock=self.allow_mock)
 
     def infer(self, frame, header):
         result = self.vote.add(*self.model.predict(frame))

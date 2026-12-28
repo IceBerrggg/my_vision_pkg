@@ -8,5 +8,14 @@ __pycache__/
 /.venv/
 /.env
 *.onnx
+!models/door.onnx
+!models/fire.onnx
+/training/runs/
+/training/square/
+/training/doors/
+/training/signs/
+/training/deepdoors.tar
+/training/signs.yaml
+/training/settings/
 *.pt
 *.pth
