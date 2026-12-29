@@ -4,6 +4,12 @@ ROS 2 Humble 的 ament_python 视觉推理包。v0.4.0 实验版随包提供三�
 
 从旧版升级建议先备份本包的构建和安装目录，避免入口冲突。参见[手册第 3 节](docs/guide.md)。
 
+## DoorCapture 0.5 · 笔记本快速采集
+
+[采集操作与自动划分说明](docs/field.md) · [程序](tools/collect_doors.py) · [筛选和分组](tools/batch_tools.py)
+
+用 F1 到 F4 选择状态并批拍，默认 8 秒选至多 12 张。结束后自动检查质量并按实体编号划分 train、val、test。素材不足会列出缺失状态。采集工具更新不改变 ROS 节点、模型和话题。
+
 ## v0.4.0 · D435 和现场采集
 
 **[升级命令、D435 实机与离线回放、门采集方案、图标对照表](docs/field.md)**
